@@ -67,7 +67,7 @@ func newPlayModel(g *game.Game, cfg config.Config) *playModel {
 	in.CharLimit = 200
 	wi := textinput.New()
 	wi.Prompt = "Wager $ "
-	wi.CharLimit = 7
+	wi.CharLimit = 9
 
 	p := &playModel{
 		g:          g,
@@ -182,9 +182,35 @@ func (p *playModel) maxWager() int {
 	return p.active.Value
 }
 
+// parseWager parses a wager, tolerating thousands separators ("1,000").
+func parseWager(s string) (int, error) {
+	return strconv.Atoi(strings.ReplaceAll(strings.TrimSpace(s), ",", ""))
+}
+
+// coryat is the player's running Coryat score: board clues only, no
+// wagering. Correct +value, incorrect -value, except Daily Doubles which
+// count +value when right and nothing when wrong. Final Jeopardy is ignored.
+func (p *playModel) coryat() int {
+	n := 0
+	for _, r := range p.results {
+		if r.IsFinal {
+			continue
+		}
+		switch game.ClueState(r.State) {
+		case game.StateCorrect:
+			n += r.Value
+		case game.StateIncorrect:
+			if !r.IsDailyDouble {
+				n -= r.Value
+			}
+		}
+	}
+	return n
+}
+
 // confirmWager validates the DD wager input; on success moves to answering.
 func (p *playModel) confirmWager() {
-	n, err := strconv.Atoi(strings.TrimSpace(p.wagerInput.Value()))
+	n, err := parseWager(p.wagerInput.Value())
 	if err != nil {
 		p.wagerErr = "enter a number"
 		return
@@ -365,7 +391,7 @@ func (p *playModel) startFinal() {
 }
 
 func (p *playModel) confirmFJWager() bool {
-	n, err := strconv.Atoi(strings.TrimSpace(p.wagerInput.Value()))
+	n, err := parseWager(p.wagerInput.Value())
 	if err != nil {
 		p.wagerErr = "enter a number"
 		return false

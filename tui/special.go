@@ -81,7 +81,8 @@ func (m Model) viewFinal() string {
 	var b strings.Builder
 	b.WriteString(m.styles.Title.Render("Final Jeopardy!") + "\n\n")
 	b.WriteString(m.styles.CategoryHd.Render(fj.Category) + "\n\n")
-	b.WriteString(m.styles.Label.Render("YOUR SCORE  ") + m.styles.Gold.Render(money(p.score)) + "\n\n")
+	b.WriteString(m.styles.Label.Render("YOUR SCORE  ") + m.styles.Gold.Render(money(p.score)) +
+		m.styles.Label.Render("    CORYAT  ") + m.styles.Gold.Render(money(p.coryat())) + "\n\n")
 
 	switch p.fj {
 	case fjWager:

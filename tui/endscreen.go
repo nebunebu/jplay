@@ -56,6 +56,8 @@ func (m Model) viewEnd() string {
 	var b strings.Builder
 	b.WriteString(m.styles.Label.Render("Final Score") + "\n")
 	b.WriteString(m.styles.Gold.Render(money(p.score)) + "\n")
+	b.WriteString(m.styles.Label.Render("Coryat ") + m.styles.Gold.Render(money(p.coryat())) +
+		m.styles.Hint.Render(" · "+coryatRating(p.coryat(), coryatScale(p.g))) + "\n")
 	b.WriteString(m.styles.Hint.Render(fmt.Sprintf("%s · played %s",
 		p.g.Label(), time.Now().Format("2006-01-02"))) + "\n\n")
 

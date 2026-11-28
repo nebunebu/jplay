@@ -490,3 +490,77 @@ func TestBrowserPlayedBadge(t *testing.T) {
 		t.Errorf("expected one played and one remote badge:\n%s", view)
 	}
 }
+
+func TestParseWagerStripsCommas(t *testing.T) {
+	if n, err := parseWager(" 1,000 "); err != nil || n != 1000 {
+		t.Errorf("parseWager(1,000) = %d, %v", n, err)
+	}
+	if _, err := parseWager("abc"); err == nil {
+		t.Error("parseWager(abc) should error")
+	}
+}
+
+func TestDDWagerAcceptsComma(t *testing.T) {
+	m := testModel(t)
+	p := m.play
+	p.score = 5000
+	p.curRow, p.curCol = 2, 1
+	m = press(t, m, key(tea.KeyEnter))
+	p.wagerInput.SetValue("1,000")
+	m = press(t, m, key(tea.KeyEnter))
+	if p.phase != phaseAnswer || p.active.PlayerWager != 1000 {
+		t.Errorf("comma wager rejected: %q", p.wagerErr)
+	}
+}
+
+func TestCoryat(t *testing.T) {
+	p := &playModel{results: []db.ClueResult{
+		{Value: 400, State: "correct"},
+		{Value: 200, State: "incorrect"},
+		{Value: 600, State: "passed"},
+		{Value: 800, State: "correct", IsDailyDouble: true},
+		{Value: 1000, State: "incorrect", IsDailyDouble: true},
+		{Value: 0, State: "correct", IsFinal: true},
+	}}
+	if got := p.coryat(); got != 400-200+800 {
+		t.Errorf("coryat = %d, want 1000", got)
+	}
+}
+
+func TestCoryatFollowsOverride(t *testing.T) {
+	m := testModel(t)
+	p := m.play
+	m = press(t, m, key(tea.KeyEnter))
+	p.input.SetValue("totally wrong answer")
+	m = press(t, m, key(tea.KeyEnter))
+	v := p.active.Value
+	if p.coryat() != -v {
+		t.Fatalf("coryat after miss = %d, want %d", p.coryat(), -v)
+	}
+	m = press(t, m, rune1("o"))
+	if p.coryat() != v {
+		t.Errorf("coryat after override = %d, want %d", p.coryat(), v)
+	}
+	_ = m
+}
+
+func TestCoryatRating(t *testing.T) {
+	cases := []struct {
+		score int
+		scale float64
+		want  string
+	}{
+		{14999, 1, "Casual viewer"},
+		{15000, 1, "Solid home player"},
+		{24999, 1, "Strong home player"},
+		{25000, 1, "Contestant-caliber"},
+		{30000, 1, "Champion-caliber"},
+		{35000, 1, "Elite"},
+		{12500, 2, "Contestant-caliber"},
+	}
+	for _, c := range cases {
+		if got := coryatRating(c.score, c.scale); got != c.want {
+			t.Errorf("coryatRating(%d, %v) = %q, want %q", c.score, c.scale, got, c.want)
+		}
+	}
+}

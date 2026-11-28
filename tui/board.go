@@ -424,7 +424,12 @@ func (m Model) renderRevealModal() string {
 		}
 		b.WriteString(m.renderResponseLine(strings.ToUpper(c.Short), given, result, delta, inner, false))
 	}
-	b.WriteString("\n" + m.styles.Gold.Render(plusMoney(p.revealDelta)+" → "+money(p.score)) + "\n\n")
+	b.WriteString("\n" + m.styles.Gold.Render(plusMoney(p.revealDelta)+" → "+money(p.score)) + "\n")
+	if p.round().RemainingClues() == 0 {
+		b.WriteString(m.styles.Label.Render("End of "+p.round().Name+" · Coryat ") +
+			m.styles.Gold.Render(money(p.coryat())) + "\n")
+	}
+	b.WriteString("\n")
 	if p.revealState == game.StateIncorrect {
 		b.WriteString(m.statusBar("Space", "back to board", "o", "mark correct"))
 	} else {
